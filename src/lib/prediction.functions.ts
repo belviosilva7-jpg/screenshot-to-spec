@@ -40,13 +40,26 @@ export const analyzeMatch = createServerFn({ method: 'POST' })
 
     const homeSamples = samplesFor(match.home_team);
     const awaySamples = samplesFor(match.away_team);
-    const homeAverage = averageGoals(homeSamples);
-    const awayAverage = averageGoals(awaySamples);
 
-    if (!homeAverage || !awayAverage || homeSamples.length < 5 || awaySamples.length < 5) {
+    // Se não houver forma individual suficiente, usar apenas resultados reais
+    // já guardados da mesma competição como referência, sem inventar estatísticas.
+    const competitionRows = rows.filter((row) => row.competition === match.competition);
+    const baselineRows = competitionRows.length ? competitionRows : rows;
+    const homeBaseline = averageGoals(baselineRows.map((row) => ({
+      goalsFor: row.home_score!,
+      goalsAgainst: row.away_score!,
+    })));
+    const awayBaseline = averageGoals(baselineRows.map((row) => ({
+      goalsFor: row.away_score!,
+      goalsAgainst: row.home_score!,
+    })));
+    const homeAverage = averageGoals(homeSamples) ?? homeBaseline;
+    const awayAverage = averageGoals(awaySamples) ?? awayBaseline;
+
+    if (!homeAverage || !awayAverage) {
       return {
         available: false as const,
-        reason: 'Ainda não existem pelo menos cinco jogos anteriores com resultado confirmado para cada equipa na base de dados.',
+        reason: 'Ainda não há resultados anteriores guardados para esta competição. Atualize os dados de futebol e tente novamente.',
         homeTeam: match.home_team,
         awayTeam: match.away_team,
         homeSampleSize: homeSamples.length,
@@ -69,7 +82,10 @@ export const analyzeMatch = createServerFn({ method: 'POST' })
       }
     }
     scorelines.sort((a, b) => b.probability - a.probability);
-    const confidence = homeSamples.length >= 8 && awaySamples.length >= 8 ? 'Boa' : 'Limitada';
+    const hasTeamForm = homeSamples.length > 0 && awaySamples.length > 0;
+    const confidence = homeSamples.length >= 5 && awaySamples.length >= 5
+      ? (homeSamples.length >= 8 && awaySamples.length >= 8 ? 'Boa' : 'Moderada')
+      : hasTeamForm ? 'Baixa' : 'Muito baixa (referência da competição)';
     const roundPercent = (value: number) => Math.round(value * 1000) / 10;
 
     return {
@@ -78,9 +94,10 @@ export const analyzeMatch = createServerFn({ method: 'POST' })
       awayTeam: match.away_team,
       competition: match.competition,
       kickoff: match.kickoff,
-      model: 'Poisson + médias recentes | versão 1.0',
+      model: hasTeamForm ? 'Poisson + forma recente' : 'Poisson + média histórica da competição',
       confidence,
       sampleSize: { home: homeSamples.length, away: awaySamples.length },
+      usedCompetitionBaseline: !hasTeamForm,
       expectedGoals: { home: Math.round(homeExpected * 100) / 100, away: Math.round(awayExpected * 100) / 100 },
       probabilities: {
         home: roundPercent(outcomes.home),
@@ -96,6 +113,8 @@ export const analyzeMatch = createServerFn({ method: 'POST' })
         score: `${score.home}-${score.away}`,
         probability: roundPercent(score.probability),
       })),
-      explanation: 'Estimativa calculada a partir dos últimos jogos concluídos disponíveis para cada equipa. Não é garantia de resultado.',
+      explanation: hasTeamForm
+        ? 'Estimativa calculada a partir dos resultados concluídos disponíveis para cada equipa. Não é garantia de resultado.'
+        : 'Como ainda não há forma individual suficiente, foi usada a média de resultados reais já registados na competição. Confiança muito baixa; não é garantia de resultado.',
     };
   });
