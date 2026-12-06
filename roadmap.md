@@ -1,0 +1,11 @@
+# FootScope
+- [ ] Connect and verify a real football provider; load actual matches first (requires provider credential).
+- [ ] Calendar, date navigation, search, competition and status filters.
+- [ ] Cloud accounts, profiles and preferences.
+- [ ] Persist normalized provider data and synchronization history.
+- [ ] Statistical analysis and versioned probabilities after real match data is verified.
+- [ ] Immutable saved bulletins and automatic settlement.
+- [ ] Prediction performance, Brier score and calibration.
+- [ ] Protected administration and provider monitoring.
+- [ ] Scheduled synchronization and AI explanations based only on verified statistics.
+- [ ] Verify real signed-in flows and provider-backed end-to-end results.

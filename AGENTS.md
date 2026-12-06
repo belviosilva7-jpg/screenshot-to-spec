@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Public calendar reads use a bounded server function with a publishable client and public read policies; this keeps secrets out of SSR loader data.
+- Provider adapters and synchronization must run only server-side after a verified connector is linked; no fixture seed data or simulated provider connections are permitted.
+- Keep the calendar at / and shared navigation in a reusable shell; content surfaces have separate TanStack routes and their own metadata.

@@ -1,0 +1,4 @@
+import {createFileRoute} from '@tanstack/react-router';
+import {Shell,PageHeading,EmptyState,metadata} from '@/components/footscope/shell';
+import {ChartNoAxesCombined} from 'lucide-react';
+export const Route=createFileRoute('/desempenho')({head:()=>metadata('Desempenho das previsões','Avaliação transparente das previsões de futebol, sem ocultar resultados negativos.'),component:()=> <Shell><PageHeading eyebrow="RESULTADOS, SEM ATALHOS" title="Desempenho das previsões" description="Acertos, erros e qualidade das probabilidades — com total transparência."/><div className="content-band"><EmptyState icon={ChartNoAxesCombined} title="Sem previsões avaliadas" description="O motor de previsões ainda não está ativo. Taxa de acerto, Brier Score e calibração só serão calculados a partir de previsões registadas e resultados reais."/></div></Shell>});

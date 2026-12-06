@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BoletinsRouteImport } from './routes/boletins'
+import { Route as CompeticoesRouteImport } from './routes/competicoes'
+import { Route as ContaRouteImport } from './routes/conta'
+import { Route as DesempenhoRouteImport } from './routes/desempenho'
+import { Route as MonitorizacaoRouteImport } from './routes/monitorizacao'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoletinsRoute = BoletinsRouteImport.update({
+  id: '/boletins',
+  path: '/boletins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompeticoesRoute = CompeticoesRouteImport.update({
+  id: '/competicoes',
+  path: '/competicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContaRoute = ContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesempenhoRoute = DesempenhoRouteImport.update({
+  id: '/desempenho',
+  path: '/desempenho',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonitorizacaoRoute = MonitorizacaoRouteImport.update({
+  id: '/monitorizacao',
+  path: '/monitorizacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/boletins': typeof BoletinsRoute
+  '/competicoes': typeof CompeticoesRoute
+  '/conta': typeof ContaRoute
+  '/desempenho': typeof DesempenhoRoute
+  '/monitorizacao': typeof MonitorizacaoRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/boletins': typeof BoletinsRoute
+  '/competicoes': typeof CompeticoesRoute
+  '/conta': typeof ContaRoute
+  '/desempenho': typeof DesempenhoRoute
+  '/monitorizacao': typeof MonitorizacaoRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/boletins': typeof BoletinsRoute
+  '/competicoes': typeof CompeticoesRoute
+  '/conta': typeof ContaRoute
+  '/desempenho': typeof DesempenhoRoute
+  '/monitorizacao': typeof MonitorizacaoRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/boletins'
+    | '/competicoes'
+    | '/conta'
+    | '/desempenho'
+    | '/monitorizacao'
+    | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/boletins'
+    | '/competicoes'
+    | '/conta'
+    | '/desempenho'
+    | '/monitorizacao'
+    | '/reset-password'
+  id:
+    | '__root__'
+    | '/'
+    | '/boletins'
+    | '/competicoes'
+    | '/conta'
+    | '/desempenho'
+    | '/monitorizacao'
+    | '/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BoletinsRoute: typeof BoletinsRoute
+  CompeticoesRoute: typeof CompeticoesRoute
+  ContaRoute: typeof ContaRoute
+  DesempenhoRoute: typeof DesempenhoRoute
+  MonitorizacaoRoute: typeof MonitorizacaoRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/boletins': {
+      id: '/boletins'
+      path: '/boletins'
+      fullPath: '/boletins'
+      preLoaderRoute: typeof BoletinsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/competicoes': {
+      id: '/competicoes'
+      path: '/competicoes'
+      fullPath: '/competicoes'
+      preLoaderRoute: typeof CompeticoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conta': {
+      id: '/conta'
+      path: '/conta'
+      fullPath: '/conta'
+      preLoaderRoute: typeof ContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/desempenho': {
+      id: '/desempenho'
+      path: '/desempenho'
+      fullPath: '/desempenho'
+      preLoaderRoute: typeof DesempenhoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monitorizacao': {
+      id: '/monitorizacao'
+      path: '/monitorizacao'
+      fullPath: '/monitorizacao'
+      preLoaderRoute: typeof MonitorizacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BoletinsRoute: BoletinsRoute,
+  CompeticoesRoute: CompeticoesRoute,
+  ContaRoute: ContaRoute,
+  DesempenhoRoute: DesempenhoRoute,
+  MonitorizacaoRoute: MonitorizacaoRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
