@@ -43,11 +43,21 @@ export async function syncFootball() {
   const dateTo = to.toISOString().slice(0, 10);
 
   try {
-    const payload = await providerRead(
-      `matches?dateFrom=${dateFrom}&dateTo=${dateTo}`,
-      z.object({ matches: z.array(fixture) }),
-    );
-    const coverage = await providerRead(
+    const historyFrom = new Date(now);
+    historyFrom.setUTCDate(historyFrom.getUTCDate() - 365);
+    const historyDateFrom = historyFrom.toISOString().slice(0, 10);
+    const historyDateTo = now.toISOString().slice(0, 10);
+
+    const [payload, history, coverage] = await Promise.all([
+      providerRead(
+        `matches?dateFrom=${dateFrom}&dateTo=${dateTo}`,
+        z.object({ matches: z.array(fixture) }),
+      ),
+      providerRead(
+        `competitions/PD/matches?dateFrom=${historyDateFrom}&dateTo=${historyDateTo}&status=FINISHED&limit=500`,
+        z.object({ matches: z.array(fixture) }),
+      ),
+      providerRead(
       'competitions',
       z.object({
         competitions: z.array(z.object({
@@ -57,10 +67,13 @@ export async function syncFootball() {
           area: z.object({ name: z.string() }).optional(),
         })),
       }),
-    );
+    ]);
 
     const stamp = new Date().toISOString();
-    const rows = payload.matches.map((match) => ({
+    const uniqueMatches = new Map(
+      [...history.matches, ...payload.matches].map((match) => [match.id, match]),
+    );
+    const rows = [...uniqueMatches.values()].map((match) => ({
       id: match.id,
       source_id: 'football-data',
       home_team: match.homeTeam.name,
