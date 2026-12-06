@@ -14,6 +14,85 @@ export type Database = {
   }
   public: {
     Tables: {
+      bulletin_selections: {
+        Row: {
+          bulletin_id: string
+          created_at: string
+          id: string
+          market: string
+          prediction_id: string
+          probability: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          bulletin_id: string
+          created_at?: string
+          id?: string
+          market: string
+          prediction_id: string
+          probability: number
+          status?: string
+        }
+        Update: {
+          bulletin_id?: string
+          created_at?: string
+          id?: string
+          market?: string
+          prediction_id?: string
+          probability?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bulletin_selections_bulletin_id_fkey"
+            columns: ["bulletin_id"]
+            isOneToOne: false
+            referencedRelation: "bulletins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bulletin_selections_prediction_id_fkey"
+            columns: ["prediction_id"]
+            isOneToOne: false
+            referencedRelation: "predictions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bulletins: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bulletins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_sources: {
         Row: {
           coverage: NonNullable<Json>
@@ -83,11 +162,13 @@ export type Database = {
         Row: {
           away_score: number | null
           away_team: string
+          away_team_id: number | null
           competition: string
           competition_code: string | null
           country: string | null
           home_score: number | null
           home_team: string
+          home_team_id: number | null
           id: number
           kickoff: string
           provider_updated_at: string | null
@@ -101,11 +182,13 @@ export type Database = {
         Insert: {
           away_score?: number | null
           away_team: string
+          away_team_id?: number | null
           competition: string
           competition_code?: string | null
           country?: string | null
           home_score?: number | null
           home_team: string
+          home_team_id?: number | null
           id: number
           kickoff: string
           provider_updated_at?: string | null
@@ -118,11 +201,13 @@ export type Database = {
         Update: {
           away_score?: number | null
           away_team?: string
+          away_team_id?: number | null
           competition?: string
           competition_code?: string | null
           country?: string | null
           home_score?: number | null
           home_team?: string
+          home_team_id?: number | null
           id?: number
           kickoff?: string
           provider_updated_at?: string | null
@@ -138,6 +223,48 @@ export type Database = {
             columns: ["source_id"]
             isOneToOne: false
             referencedRelation: "data_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      predictions: {
+        Row: {
+          confidence: string
+          created_at: string
+          explanation: string
+          id: string
+          inputs: NonNullable<Json>
+          match_id: number
+          model_version: string
+          probabilities: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          confidence: string
+          created_at?: string
+          explanation: string
+          id?: string
+          inputs: NonNullable<Json>
+          match_id: number
+          model_version: string
+          probabilities: NonNullable<Json>
+        }
+        Update: {
+          confidence?: string
+          created_at?: string
+          explanation?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          match_id?: number
+          model_version?: string
+          probabilities?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "predictions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
             referencedColumns: ["id"]
           },
         ]
