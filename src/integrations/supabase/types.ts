@@ -334,7 +334,9 @@ export type Database = {
         Row: { id: string; user_id: string; match_id: number; market: string; selection: string; status: string; created_at: string; settled_at: string | null }
         Insert: { id?: string; user_id: string; match_id: number; market: string; selection: string; status?: string; created_at?: string; settled_at?: string | null }
         Update: { id?: string; user_id?: string; match_id?: number; market?: string; selection?: string; status?: string; created_at?: string; settled_at?: string | null }
-        Relationships: []
+        Relationships: [
+          { foreignKeyName: "user_picks_match_id_fkey"; columns: ["match_id"]; isOneToOne: false; referencedRelation: "matches"; referencedColumns: ["id"] }
+        ]
       }
       user_roles: {
         Row: {
