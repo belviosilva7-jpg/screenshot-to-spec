@@ -1,0 +1,31 @@
+name: FootScope football data sync
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate sync configuration
+        env:
+          FOOTSCOPE_URL: ${{ secrets.FOOTSCOPE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$FOOTSCOPE_URL" || { echo "Missing FOOTSCOPE_URL repository secret"; exit 1; }
+          test -n "$CRON_SECRET" || { echo "Missing CRON_SECRET repository secret"; exit 1; }
+      - name: Trigger provider synchronization
+        env:
+          FOOTSCOPE_URL: ${{ secrets.FOOTSCOPE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --header "Accept: application/json" \
+            "$FOOTSCOPE_URL/api/public/sync"
