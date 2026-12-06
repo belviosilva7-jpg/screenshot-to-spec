@@ -330,6 +330,12 @@ export type Database = {
           },
         ]
       }
+      user_picks: {
+        Row: { id: string; user_id: string; match_id: number; market: string; selection: string; status: string; created_at: string; settled_at: string | null }
+        Insert: { id?: string; user_id: string; match_id: number; market: string; selection: string; status?: string; created_at?: string; settled_at?: string | null }
+        Update: { id?: string; user_id?: string; match_id?: number; market?: string; selection?: string; status?: string; created_at?: string; settled_at?: string | null }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
