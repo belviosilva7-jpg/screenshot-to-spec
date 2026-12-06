@@ -67,6 +67,7 @@ export async function syncFootball() {
           area: z.object({ name: z.string() }).optional(),
         })),
       }),
+      ),
     ]);
 
     const stamp = new Date().toISOString();
