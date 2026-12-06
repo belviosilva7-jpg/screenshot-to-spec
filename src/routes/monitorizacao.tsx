@@ -1,6 +1,53 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { Database, ExternalLink, ShieldCheck, RefreshCw } from 'lucide-react';
 import { Shell, PageHeading, metadata } from '@/components/footscope/shell';
-import { Database, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-export const Route=createFileRoute('/monitorizacao')({head:()=>metadata('Monitorização de dados','Fontes de futebol, cobertura, ligação e transparência dos dados do FootScope.'),component:Monitoring});
-function Monitoring(){return <Shell><PageHeading eyebrow="ORIGEM E TRANSPARÊNCIA" title="Monitorização de dados" description="Cada partida começa numa fonte verificável."/><div className="notice"><strong>Primeira ligação pendente.</strong> Não existem jogos importados nem sincronizações realizadas. A chave do fornecedor deve ser adicionada na ligação segura apresentada nesta conversa, nunca num campo público.</div><section className="content-band"><div className="section-title"><h2>Fornecedor inicial</h2><Database size={18}/></div><div className="provider-row"><div><h3>football-data.org</h3><p><span className="status-dot"/> A aguardar credencial</p></div><div><h3>Cobertura do plano gratuito</h3><p>12 competições · calendários · classificações<br/>Resultados e horários com atraso<br/>10 pedidos por minuto</p></div><div><h3>Ativar a ligação</h3><p>Crie uma conta no fornecedor e obtenha o token na sua área de cliente. Insira-o apenas no pedido seguro de ligação desta conversa.</p><Button asChild variant="link"><a href="https://www.football-data.org/client/register" target="_blank" rel="noreferrer">Obter chave no fornecedor<ExternalLink/></a></Button></div></div><div className="provider-row"><div><h3>Sincronização</h3><p>Ainda não realizada</p></div><div><h3>Partidas encontradas</h3><p>0 · nenhuma recolha concluída</p></div><div><h3>Atualização automática</h3><p>Não ativada. Será configurada depois de verificar a primeira recolha e os limites do fornecedor.</p></div></div></section><div className="notice"><ShieldCheck size={18}/><p>Dados em direto, estatísticas detalhadas e escalações podem exigir planos pagos. A cobertura real será confirmada com a sua chave antes de apresentar estas funcionalidades como disponíveis.</p></div><Button asChild variant="outline"><a href="https://www.football-data.org/pricing" target="_blank" rel="noreferrer">Consultar planos e cobertura<ExternalLink/></a></Button></Shell>}
+import { getCalendar } from '@/lib/calendar.functions';
+
+const monitoringQuery = queryOptions({
+  queryKey: ['calendar', 'monitoring'],
+  queryFn: () => {
+    const from = new Date(0);
+    const to = new Date();
+    to.setFullYear(to.getFullYear() + 2);
+    return getCalendar({ data: { from: from.toISOString(), to: to.toISOString() } });
+  },
+  staleTime: 30_000,
+});
+
+export const Route = createFileRoute('/monitorizacao')({
+  head: () => metadata('Monitorização de dados', 'Fontes de futebol, cobertura, ligação e transparência dos dados do FootScope.'),
+  loader: ({ context }) => context.queryClient.ensureQueryData(monitoringQuery),
+  component: Monitoring,
+});
+
+function Monitoring() {
+  const { data, refetch, isFetching } = useSuspenseQuery(monitoringQuery);
+  const source = data.sources.find((item) => item.id === 'football-data');
+  const connected = source?.enabled === true && source.status === 'connected';
+  const coverageCount = Array.isArray(source?.coverage) ? source.coverage.length : 0;
+  const matchesCount = data.matches.length;
+
+  return <Shell>
+    <section className="heading-row">
+      <PageHeading eyebrow="ORIGEM E TRANSPARÊNCIA" title="Monitorização de dados" description="Cada partida começa numa fonte verificável." />
+      <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={isFetching ? 'spin' : ''} />Atualizar</Button>
+    </section>
+    <section className="content-band">
+      <div className="section-title"><h2>Fornecedor inicial</h2><Database size={18} /></div>
+      <div className="provider-row">
+        <div><h3>football-data.org</h3><p><span className={connected ? 'status-dot connected' : 'status-dot'} /> {connected ? 'Ligação confirmada' : 'A aguardar sincronização'}</p></div>
+        <div><h3>Competições confirmadas</h3><p>{coverageCount} devolvidas pelo fornecedor</p></div>
+        <div><h3>Partidas no calendário</h3><p>{matchesCount} partidas guardadas no período consultado</p></div>
+      </div>
+      <div className="provider-row">
+        <div><h3>Última sincronização</h3><p>{source?.last_sync_at ? new Date(source.last_sync_at).toLocaleString('pt-PT') : 'Ainda não registada'}</p></div>
+        <div><h3>Estado</h3><p>{source?.status ?? 'Não configurado'}</p></div>
+        <div><h3>Atualização automática</h3><p>Requer um agendador no alojamento e CRON_SECRET configurado.</p></div>
+      </div>
+    </section>
+    <div className="notice"><ShieldCheck size={18} /><p>A chave da API é lida apenas no servidor através de API_AUTH_TOKEN. Nunca a coloques em ficheiros do frontend ou commits do GitHub.</p></div>
+    <Button asChild variant="outline"><a href="https://www.football-data.org/pricing" target="_blank" rel="noreferrer">Consultar planos e cobertura<ExternalLink /></a></Button>
+  </Shell>;
+}
