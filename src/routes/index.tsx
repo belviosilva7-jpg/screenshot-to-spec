@@ -35,7 +35,7 @@ function PredictionAnalysis({matchId}:{matchId:number}){
 }
 
 function Calendar(){
- const {data,refetch,isFetching}=useSuspenseQuery(calendarQuery);const [selected,setSelected]=useState(()=>new Date());const [range,setRange]=useState('Hoje');const [search,setSearch]=useState('');const [competition,setCompetition]=useState('all');const [status,setStatus]=useState('all');
+ const {data,refetch,isFetching}=useSuspenseQuery(calendarQuery);const [selected,setSelected]=useState(()=>new Date());const [range,setRange]=useState('Próximos 7 dias');const [search,setSearch]=useState('');const [competition,setCompetition]=useState('all');const [status,setStatus]=useState('all');
  const connected=data.sources.some(source=>source.enabled&&source.status==='connected');
  const today=new Date(); const days=Array.from({length:7},(_,i)=>shiftDate(selected,i-2));
  const filtered=filterMatches(data.matches,search,competition,status).filter(match=>range==='Próximos 7 dias'?new Date(match.kickoff)>=new Date(dateKey(selected))&&new Date(match.kickoff)<shiftDate(new Date(dateKey(selected)),7):dateKey(new Date(match.kickoff))===dateKey(selected));
