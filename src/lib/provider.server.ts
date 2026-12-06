@@ -48,31 +48,43 @@ export async function syncFootball() {
     const historyDateFrom = historyFrom.toISOString().slice(0, 10);
     const historyDateTo = now.toISOString().slice(0, 10);
 
-    const [payload, history, coverage] = await Promise.all([
+    // Jogos futuros e catálogo de competições são essenciais. O histórico é opcional:
+    // alguns planos do fornecedor bloqueiam consultas históricas e isso não pode
+    // impedir a atualização dos próximos jogos.
+    const [payload, coverage] = await Promise.all([
       providerRead(
         `matches?dateFrom=${dateFrom}&dateTo=${dateTo}`,
         z.object({ matches: z.array(fixture) }),
       ),
       providerRead(
-        `competitions/PD/matches?dateFrom=${historyDateFrom}&dateTo=${historyDateTo}&status=FINISHED&limit=500`,
-        z.object({ matches: z.array(fixture) }),
-      ),
-      providerRead(
-      'competitions',
-      z.object({
-        competitions: z.array(z.object({
-          id: z.number(),
-          name: z.string(),
-          code: z.string().nullable(),
-          area: z.object({ name: z.string() }).optional(),
-        })),
-      }),
+        'competitions',
+        z.object({
+          competitions: z.array(z.object({
+            id: z.number(),
+            name: z.string(),
+            code: z.string().nullable(),
+            area: z.object({ name: z.string() }).optional(),
+          })),
+        }),
       ),
     ]);
 
+    let historyMatches: z.infer<typeof fixture>[] = [];
+    let historyWarning: string | null = null;
+    try {
+      const history = await providerRead(
+        `matches?dateFrom=${historyDateFrom}&dateTo=${historyDateTo}&status=FINISHED&limit=500`,
+        z.object({ matches: z.array(fixture) }),
+      );
+      historyMatches = history.matches;
+    } catch (error) {
+      historyWarning = error instanceof Error ? error.message : 'Histórico indisponível no fornecedor.';
+      console.warn('[FootScope] Histórico não atualizado; os jogos futuros continuam a sincronizar.');
+    }
+
     const stamp = new Date().toISOString();
     const uniqueMatches = new Map(
-      [...history.matches, ...payload.matches].map((match) => [match.id, match]),
+      [...historyMatches, ...payload.matches].map((match) => [match.id, match]),
     );
     const rows = [...uniqueMatches.values()].map((match) => ({
       id: match.id,
@@ -114,7 +126,7 @@ export async function syncFootball() {
     });
     if (logError) throw logError;
 
-    return { found: rows.length, updated: rows.length, competitions: coverage.competitions.length, at: stamp };
+    return { found: rows.length, updated: rows.length, competitions: coverage.competitions.length, historyWarning, at: stamp };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Falha desconhecida na sincronização.';
     await supabaseAdmin.from('sync_logs').insert({ source_id: 'football-data', status: 'error', error: message });
