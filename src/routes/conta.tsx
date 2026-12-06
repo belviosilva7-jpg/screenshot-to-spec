@@ -27,9 +27,9 @@ function Account() {
     event.preventDefault();
     setBusy(true);
     setMessage('');
-    const normalizedPhone = phone.replace(/[\\s()-]/g, '');
+    const normalizedPhone = phone.replace(/[\s()-]/g, '');
     try {
-      if (!/^\\+[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+      if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
         throw new Error('Introduz o número com indicativo do país, por exemplo +244923000000.');
       }
       if (password.length < 8) {
