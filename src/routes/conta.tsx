@@ -1,17 +1,100 @@
-import {createFileRoute,useNavigate} from '@tanstack/react-router';
-import {useQueryClient} from '@tanstack/react-query';
-import {useEffect,useState} from 'react';
-import {Shell,PageHeading,metadata} from '@/components/footscope/shell';
-import {useSession} from '@/components/footscope/session';
-import {supabase} from '@/integrations/supabase/client';
-import {Button} from '@/components/ui/button';
-import {LogOut,Save} from 'lucide-react';
-export const Route=createFileRoute('/conta')({head:()=>metadata('A minha conta','Acesso seguro ao perfil e preferências da sua conta FootScope.'),component:Account});
-function Account(){const {user,loading}=useSession();const query=useQueryClient();const navigate=useNavigate();const [register,setRegister]=useState(false);const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
- useEffect(()=>{if(user)void supabase.from('profiles').select('display_name').eq('id',user.id).single().then(({data,error})=>{if(error)setMessage(error.message);else setName(data?.display_name??'')})},[user]);
- async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage('');try{if(user){const {error}=await supabase.from('profiles').update({display_name:name}).eq('id',user.id);if(error)throw error;setMessage('Perfil guardado.');}else if(register){const {error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin,data:{display_name:name}}});if(error)throw error;setMessage('Consulte o seu email para confirmar a conta antes de entrar.');}else{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;setMessage('Sessão iniciada.');}}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível concluir o pedido.')}finally{setBusy(false)}}
- async function social(){setMessage('');const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/conta'}});if(error)setMessage(error.message)}
- async function logout(){await query.cancelQueries();query.clear();await supabase.auth.signOut();await navigate({to:'/conta',replace:true})}
- async function reset(){if(!email){setMessage('Introduza o email da sua conta.');return}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/reset-password'});setMessage(error?error.message:'Se existir uma conta, receberá um link para redefinir a palavra-passe.')}
- return <Shell><PageHeading eyebrow="O SEU ESPAÇO" title={user?'A minha conta':'Bem-vindo ao FootScope'} description={user?'O seu perfil, protegido e pessoal.':'Entre ou crie uma conta para guardar o seu perfil.'}/><section className="auth-layout">{loading?<p>A verificar a sessão…</p>:<>{!user&&<div className="auth-tabs"><Button variant={register?'ghost':'secondary'} onClick={()=>{setRegister(false);setMessage('')}}>Entrar</Button><Button variant={register?'secondary':'ghost'} onClick={()=>{setRegister(true);setMessage('')}}>Criar conta</Button></div>}<form className="auth-form" onSubmit={submit}>{(user||register)&&<label>Nome de apresentação<input required value={name} onChange={e=>setName(e.target.value)} maxLength={80}/></label>}{user?<p className="text-muted-foreground">{user.email}</p>:<><label>Email<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Palavra-passe<input type="password" autoComplete={register?'new-password':'current-password'} required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label></>}<Button disabled={busy} type="submit">{user&&<Save/>}{busy?'A guardar…':user?'Guardar perfil':register?'Criar conta':'Entrar'}</Button></form>{user?<Button variant="outline" className="mt-5" onClick={()=>void logout()}><LogOut/>Terminar sessão</Button>:<><Button variant="link" className="mt-2" onClick={()=>void reset()}>Esqueci-me da palavra-passe</Button><div className="auth-social"><Button variant="outline" className="google-button" onClick={()=>void social('google')}><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>Continuar com Google</Button></div></>}{message&&<p role="status" className="auth-message">{message}</p>}</>}</section></Shell>
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Shell, PageHeading, metadata } from '@/components/footscope/shell';
+import { useSession } from '@/components/footscope/session';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { LogOut, Save, ShieldCheck } from 'lucide-react';
+
+export const Route = createFileRoute('/conta')({
+  head: () => metadata('A minha conta', 'Acesso por código e perfil pessoal FootScope.'),
+  component: Account,
+});
+
+function Account() {
+  const { user, loading } = useSession();
+  const query = useQueryClient();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [token, setToken] = useState('');
+  const [name, setName] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function sendCode(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage('');
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, data: { display_name: name } },
+      });
+      if (error) throw error;
+      setStep('code');
+      setMessage('Enviámos um código de acesso para o teu email. Introduz o código recebido.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível enviar o código.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage('');
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email, token: token.trim(), type: 'email' });
+      if (error) throw error;
+      setMessage('Sessão iniciada com sucesso.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Código inválido ou expirado.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProfile(event: React.FormEvent) {
+    event.preventDefault();
+    if (!user) return;
+    setBusy(true);
+    const { error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id);
+    setMessage(error ? error.message : 'Perfil guardado.');
+    setBusy(false);
+  }
+
+  async function logout() {
+    await query.cancelQueries();
+    query.clear();
+    await supabase.auth.signOut();
+    await navigate({ to: '/conta', replace: true });
+  }
+
+  return <Shell>
+    <PageHeading eyebrow="O SEU ESPAÇO" title={user ? 'A minha conta' : 'Entrar no FootScope'} description={user ? 'O teu perfil e os teus palpites guardados.' : 'Acede com um código temporário. Não precisas de palavra-passe.'} />
+    <section className="auth-layout">
+      {loading ? <p>A verificar a sessão…</p> : user ? <>
+        <form className="auth-form" onSubmit={saveProfile}>
+          <label>Nome de apresentação<input value={name} onChange={event => setName(event.target.value)} maxLength={80} /></label>
+          <p className="text-muted-foreground">{user.email}</p>
+          <Button disabled={busy} type="submit"><Save />Guardar perfil</Button>
+        </form>
+        <Button variant="outline" className="mt-5" onClick={() => void logout()}><LogOut />Terminar sessão</Button>
+      </> : step === 'email' ? <form className="auth-form" onSubmit={sendCode}>
+        <label>Nome (opcional)<input value={name} onChange={event => setName(event.target.value)} maxLength={80} /></label>
+        <label>Email<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
+        <Button disabled={busy} type="submit">{busy ? 'A enviar…' : 'Enviar código de acesso'}</Button>
+        <p className="text-muted-foreground">O código é enviado pelo Supabase para o teu email. Não usamos palavra-passe.</p>
+      </form> : <form className="auth-form" onSubmit={verifyCode}>
+        <label>Código recebido<input inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={8} value={token} onChange={event => setToken(event.target.value)} /></label>
+        <Button disabled={busy} type="submit">{busy ? 'A verificar…' : 'Confirmar código'}</Button>
+        <Button type="button" variant="ghost" onClick={() => { setStep('email'); setToken(''); setMessage(''); }}>Usar outro email</Button>
+      </form>}
+      {message && <p role="status" className="auth-message">{message}</p>}
+      <div className="mt-6 flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck size={18} />Os teus boletins são privados e não envolvem dinheiro real.</div>
+    </section>
+  </Shell>;
 }
