@@ -1,1 +1,8 @@
 project_id = "znveragyguzoxvtdnzdd"
+
+# Permite criar contas com telefone + senha, sem enviar SMS de confirmação.
+# Estas opções precisam de ser aplicadas ao projeto Supabase hospedado.
+[auth.sms]
+enabled = true
+enable_signup = true
+enable_confirmations = false
